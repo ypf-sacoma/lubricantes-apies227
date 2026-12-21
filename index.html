@@ -246,7 +246,7 @@
     </div>
 
     <div class="note">
-      Excluidos: Emiliano Sánchez, Dylan Costa con usuario 80 (sí cuenta usuario 70) y CBIO facturados por Ignacio Gauna. CBIO sin envase especificado se computa como 4 L.
+      Excluidos: Emiliano Sánchez, Dylan Costa con legajo 80 (sí cuenta 70), CBIO para Ignacio Gauna y no-lubricantes (FRAM, lámparas, filtros, escaneo, Azul 32, Kriox, lavaparabrisas, líquidos de freno/ATF).
     </div>
   </div>
 
@@ -283,6 +283,26 @@
         .trim();
     }
 
+    function limpiarNombreOperario(nombreRaw) {
+      return (nombreRaw || "")
+        .replace(/\bPLAYA\b/gi, "")
+        .replace(/\s+/g, " ")
+        .trim();
+    }
+
+    function parsearCantidad(raw) {
+      let s = String(raw ?? "").trim().replace(/\s+/g, "");
+      if (!s) return NaN;
+      if (s.includes(",") && s.includes(".")) {
+        s = s.lastIndexOf(",") > s.lastIndexOf(".")
+          ? s.replace(/\./g, "").replace(",", ".")
+          : s.replace(/,/g, "");
+      } else if (s.includes(",")) {
+        s = s.replace(",", ".");
+      }
+      return parseFloat(s);
+    }
+
     function parsearFechaPeriodo(raw) {
       const s = (raw || "").trim();
       if (!s) return null;
@@ -305,10 +325,9 @@
     function parsearOperario(raw, legajoFallback = "") {
       const limpio = (raw || "").trim();
       const match = limpio.match(/^(\d+)\s*-\s*(.+)$/);
-      if (match) {
-        return { legajo: match[1].trim(), nombre: match[2].trim(), nombreNorm: normalizar(match[2]) };
-      }
-      return { legajo: String(legajoFallback || "").trim(), nombre: limpio, nombreNorm: normalizar(limpio) };
+      const nombreLimpio = limpiarNombreOperario(match ? match[2] : limpio);
+      const legajo = match ? match[1].trim() : String(legajoFallback || "").trim();
+      return { legajo, nombre: nombreLimpio, nombreNorm: normalizar(nombreLimpio) };
     }
 
     function estaExcluido(op) {
@@ -316,6 +335,11 @@
       if (NOMBRES_EXCLUIDOS.has(op.nombreNorm)) return true;
       if (op.legajo && USUARIOS_NOMBRES_EXCLUIDOS.has(`${op.legajo}|${op.nombreNorm}`)) return true;
       return false;
+    }
+
+    function esNoLubricante(detalle) {
+      const t = normalizar(detalle);
+      return /\bFRAM\b|\bLAMP\.|\bFILTRO\b|\bESCANEO\b|\bAZUL\s*32\b|\bKRIOX\b|\bLAVAPARABRISAS\b|\bLIQ\.?\s*FRENO\b|\bLIQUIDO\s*P\/FRENOS\b|\bHIDRO\s*ATF\b/.test(t);
     }
 
     function esCbio(detalle) { return /\bCBIO\b/.test(normalizar(detalle)); }
@@ -335,7 +359,7 @@
 
     function litrosPorUnidad(detalle) {
       const t = normalizar(detalle);
-      if (t.includes("ESCANEO")) return 0;
+      if (esNoLubricante(t)) return 0;
       if (t.includes("4/4") || /\b4\s*LT\b/.test(t) || /\b4\s*L\b/.test(t) || /\(\s*4\s*L\b/.test(t)) return 4;
       if (t.includes("BI10") || /\b10\s*L\b/.test(t)) return 10;
       if (t.includes("200") && t.includes("C24/")) return 0.2;
@@ -347,6 +371,7 @@
 
     function agregarRegistro(origen, op, detalle, cantidad, periodo, yaEnLitros = false) {
       if (estaExcluido(op)) return false;
+      if (esNoLubricante(detalle)) return false;
       if (VENDEDORES_SIN_CBIO.has(op.nombreNorm) && esCbio(detalle)) return false;
 
       const factor = yaEnLitros ? 1 : litrosPorUnidad(detalle);
@@ -384,8 +409,7 @@
         const nomOp = (cols[1] || "").trim();
         const sector = (cols[2] || "").trim();
         const detalle = (cols[4] || "").trim();
-        const cantRaw = String(cols[7] || "").replace(",", ".").trim();
-        const cantidad = parseFloat(cantRaw);
+        const cantidad = parsearCantidad(cols[7]);
 
         if (!codOp || !/^\d+$/.test(codOp)) return;
         if (normalizar(nomOp).includes("SUB TOTAL") || normalizar(detalle) === "TOTAL") return;
@@ -396,7 +420,7 @@
           return;
         }
 
-        const cantVieja = parseFloat(String(cols[2] || "").replace(",", ".").trim());
+        const cantVieja = parsearCantidad(cols[2]);
         if (/^\d+$/.test(codOp) && nomOp && String(cols[0] || "").startsWith("35") && !isNaN(cantVieja)) {
           const op = parsearOperario(nomOp, codOp);
           agregarRegistro("DEBO", op, nomOp, cantVieja, periodoActual, false);
@@ -411,14 +435,8 @@
         const fechaRaw = (cols[RUTA_COLS.fecha] || "").trim();
         const opRaw = (cols[RUTA_COLS.operador] || "").trim();
         const producto = (cols[RUTA_COLS.producto] || "").trim();
-        const cantidad = parseFloat(String(cols[RUTA_COLS.cantidad] || "").replace(",", ".").trim());
+        const cantidad = parsearCantidad(cols[RUTA_COLS.cantidad]);
         if (!opRaw || !producto) return;
-
-        const prodNorm = normalizar(producto);
-        if (/\bFRAM\b|\bLAMP\.|\bFILTRO\b|\bESCANEO\b|\bAZUL\s*32\b|\bKRIOX\b|\bLAVAPARABRISAS\b/.test(prodNorm)) {
-          debugStats.rutaExcluidas++;
-          return;
-        }
 
         const op = parsearOperario(opRaw);
         const periodo = parsearFechaPeriodo(fechaRaw);
