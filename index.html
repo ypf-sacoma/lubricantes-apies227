@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Tablero Lubricantes — YPF APIES 227 (v1.7)</title>
+  <title>Tablero Lubricantes — YPF APIES 227 (v1.8)</title>
   <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
   <style>
     :root {
@@ -81,6 +81,11 @@
       margin-top: 10px; font-size: 0.82rem; color: var(--muted);
       display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px;
     }
+    .diag-box {
+      margin-top: 8px; padding: 8px 10px; border-radius: 8px;
+      background: #f8fafc; border: 1px dashed #cbd5e1; font-size: 0.78rem; color: #334155;
+      word-break: break-word;
+    }
 
     .kpis {
       display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
@@ -157,7 +162,7 @@
       <div>
         <div class="title-row">
           <h1>Seguimiento de Lubricantes — Sacoma S.A.</h1>
-          <span class="ver-pill" id="badgeVersion">v1.7</span>
+          <span class="ver-pill" id="badgeVersion">v1.8</span>
         </div>
         <p id="subtituloPeriodo">YPF APIES 227 · DEBO + YPF en Ruta (incluye CBIO)</p>
       </div>
@@ -174,6 +179,7 @@
         <span id="estadoFuentes">Cargando reportes...</span>
         <span id="avisoSinFecha"></span>
       </div>
+      <div class="diag-box" id="diagBox">Diagnóstico: iniciando...</div>
     </section>
 
     <div class="kpis">
@@ -265,12 +271,12 @@
     </div>
 
     <div class="note" id="notaPie">
-      Build v1.7 · Excluidos: Emiliano Sánchez, Dylan Costa con legajo 80 (sí cuenta 70), CBIO para Ignacio Gauna y no-lubricantes (FRAM, lámparas, filtros, escaneo, Azul 32, Kriox, lavaparabrisas, líquidos de freno/ATF).
+      Build v1.8 · Excluidos: Emiliano Sánchez, Dylan Costa con legajo 80 (sí cuenta 70), CBIO para Ignacio Gauna y no-lubricantes (FRAM, lámparas, filtros, escaneo, Azul 32, Kriox, lavaparabrisas, líquidos de freno/ATF).
     </div>
   </div>
 
   <script>
-    const APP_VERSION = "v1.7";
+    const APP_VERSION = "v1.8";
     const APP_BUILD_DATE = "2026-12-21";
 
     const CSV_DEBO_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQ0R8EMaH3B8Lzj7n4XrmrHLwotKyBE-gwyfdXwWZAmBGQqfnwMfEHjGmRE1Ux9SSbF2pskfGMZ8h7G/pub?gid=0&single=true&output=csv";
@@ -294,7 +300,10 @@
     let anioActivo = "TODOS";
     let mesActivo = "TODOS";
     let ultimoResumen = null;
-    let debugStats = { deboFilas: 0, deboSumadas: 0, rutaFilas: 0, rutaSumadas: 0, rutaExcluidas: 0 };
+    let debugStats = {
+      deboFilas: 0, deboSumadas: 0, deboLitros: 0, deboSample: "",
+      rutaFilas: 0, rutaSumadas: 0, rutaExcluidas: 0, rutaLitros: 0, rutaSample: ""
+    };
 
     function normalizar(texto) {
       return (texto || "")
@@ -392,12 +401,12 @@
     }
 
     function agregarRegistro(origen, op, detalle, cantidad, periodo, yaEnLitros = false) {
-      if (estaExcluido(op)) return false;
-      if (esNoLubricante(detalle)) return false;
-      if (VENDEDORES_SIN_CBIO.has(op.nombreNorm) && esCbio(detalle)) return false;
+      if (estaExcluido(op)) return 0;
+      if (esNoLubricante(detalle)) return 0;
+      if (VENDEDORES_SIN_CBIO.has(op.nombreNorm) && esCbio(detalle)) return 0;
 
       const factor = yaEnLitros ? 1 : litrosPorUnidad(detalle);
-      if (factor === 0 || isNaN(cantidad) || cantidad <= 0) return false;
+      if (factor === 0 || isNaN(cantidad) || cantidad <= 0) return 0;
 
       const litros = cantidad * factor;
       registros.push({
@@ -410,11 +419,12 @@
         anio: periodo ? periodo.anio : "SIN-FECHA",
         mes: periodo ? periodo.mes : "SIN-FECHA"
       });
-      return true;
+      return litros;
     }
 
     function extraerDebo(filas) {
       debugStats.deboFilas = Math.max(0, filas.length - 1);
+      debugStats.deboSample = (filas[1] || []).slice(0, 5).join(" | ");
       let periodoActual = null;
 
       filas.forEach(cols => {
@@ -438,24 +448,23 @@
 
         if (sector === "35" && detalle) {
           const op = parsearOperario(nomOp, codOp);
-          if (agregarRegistro("DEBO", op, detalle, cantidad, periodoActual, false)) {
-            debugStats.deboSumadas++;
-          }
+          const lts = agregarRegistro("DEBO", op, detalle, cantidad, periodoActual, false);
+          if (lts > 0) { debugStats.deboSumadas++; debugStats.deboLitros += lts; }
           return;
         }
 
         const cantVieja = parsearCantidad(cols[2]);
         if (/^\d+$/.test(codOp) && nomOp && String(cols[0] || "").startsWith("35") && !isNaN(cantVieja)) {
           const op = parsearOperario(nomOp, codOp);
-          if (agregarRegistro("DEBO", op, nomOp, cantVieja, periodoActual, false)) {
-            debugStats.deboSumadas++;
-          }
+          const lts = agregarRegistro("DEBO", op, nomOp, cantVieja, periodoActual, false);
+          if (lts > 0) { debugStats.deboSumadas++; debugStats.deboLitros += lts; }
         }
       });
     }
 
     function extraerRuta(filas) {
       debugStats.rutaFilas = Math.max(0, filas.length - 1);
+      debugStats.rutaSample = (filas[1] || []).slice(0, 5).join(" | ");
       filas.forEach((cols, i) => {
         if (i === 0) return;
         const fechaRaw = (cols[RUTA_COLS.fecha] || "").trim();
@@ -466,8 +475,8 @@
 
         const op = parsearOperario(opRaw);
         const periodo = parsearFechaPeriodo(fechaRaw);
-        const ok = agregarRegistro("RUTA", op, producto, cantidad, periodo, RUTA_COLS.cantidadYaEnLitros);
-        if (ok) debugStats.rutaSumadas++;
+        const lts = agregarRegistro("RUTA", op, producto, cantidad, periodo, RUTA_COLS.cantidadYaEnLitros);
+        if (lts > 0) { debugStats.rutaSumadas++; debugStats.rutaLitros += lts; }
         else debugStats.rutaExcluidas++;
       });
     }
@@ -627,6 +636,10 @@
       document.getElementById("estadoFuentes").textContent =
         `[${APP_VERSION}] Mostrando: ${filtrados.length} | DEBO: ${debugStats.deboSumadas}/${debugStats.deboFilas} | Ruta: ${debugStats.rutaSumadas}/${debugStats.rutaFilas} (excl: ${debugStats.rutaExcluidas})`;
 
+      document.getElementById("diagBox").textContent =
+        `DEBO: ${debugStats.deboLitros.toFixed(1)} L (fila 1: ${debugStats.deboSample || "vacía"}) · ` +
+        `Ruta: ${debugStats.rutaLitros.toFixed(1)} L (fila 1: ${debugStats.rutaSample || "vacía"})`;
+
       const sinFechaCount = registros.filter(r => r.anio === "SIN-FECHA").length;
       document.getElementById("avisoSinFecha").textContent = sinFechaCount > 0
         ? `Nota: ${sinFechaCount} filas sin fecha figuran en "Sin fecha"`
@@ -680,6 +693,7 @@
     (async () => {
       document.getElementById("badgeVersion").textContent = APP_VERSION;
       const estadoEl = document.getElementById("estadoFuentes");
+      const diagEl = document.getElementById("diagBox");
       const [resDebo, resRuta] = await Promise.allSettled([
         parseCsv(CSV_DEBO_URL),
         parseCsv(CSV_RUTA_URL)
@@ -704,6 +718,7 @@
 
       if (mensajes.length) {
         estadoEl.textContent = `${estadoEl.textContent} · ${mensajes.join(" | ")}`;
+        diagEl.textContent = `ERROR: ${mensajes.join(" | ")} · ${diagEl.textContent}`;
       }
     })();
   </script>
