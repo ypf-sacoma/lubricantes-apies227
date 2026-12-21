@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Tablero Lubricantes — YPF APIES 227</title>
+  <title>Tablero Lubricantes — YPF APIES 227 (v1.7)</title>
   <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
   <style>
     :root {
@@ -32,9 +32,22 @@
       box-shadow: 0 4px 12px rgba(0, 51, 160, 0.18);
       display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
     }
+    .title-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
     header h1 { margin: 0; font-size: 1.35rem; }
     header p { margin: 4px 0 0; font-size: 0.9rem; opacity: 0.9; }
+    .ver-pill {
+      background: rgba(255, 255, 255, 0.18); border: 1px solid rgba(255, 255, 255, 0.35);
+      color: #fff; padding: 3px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 700;
+      letter-spacing: 0.02em;
+    }
 
+    .header-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .btn-reload {
+      background: rgba(255, 255, 255, 0.14); color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.35); border-radius: 10px;
+      padding: 10px 12px; font-weight: 600; font-size: 0.85rem; cursor: pointer;
+    }
+    .btn-reload:hover { background: rgba(255, 255, 255, 0.24); }
     .btn-wa {
       background: #16a34a; color: #fff; border: none; border-radius: 10px;
       padding: 10px 14px; font-weight: 600; font-size: 0.88rem; cursor: pointer;
@@ -142,10 +155,16 @@
   <div class="container">
     <header>
       <div>
-        <h1>Seguimiento de Lubricantes — Sacoma S.A.</h1>
+        <div class="title-row">
+          <h1>Seguimiento de Lubricantes — Sacoma S.A.</h1>
+          <span class="ver-pill" id="badgeVersion">v1.7</span>
+        </div>
         <p id="subtituloPeriodo">YPF APIES 227 · DEBO + YPF en Ruta (incluye CBIO)</p>
       </div>
-      <button class="btn-wa" id="btnCopiarWa" type="button">Copiar ranking WhatsApp</button>
+      <div class="header-actions">
+        <button class="btn-reload" id="btnForzarRecarga" type="button">Forzar recarga</button>
+        <button class="btn-wa" id="btnCopiarWa" type="button">Copiar ranking WhatsApp</button>
+      </div>
     </header>
 
     <section class="period-panel" aria-label="Selector de año y mes">
@@ -245,12 +264,15 @@
       </section>
     </div>
 
-    <div class="note">
-      Excluidos: Emiliano Sánchez, Dylan Costa con legajo 80 (sí cuenta 70), CBIO para Ignacio Gauna y no-lubricantes (FRAM, lámparas, filtros, escaneo, Azul 32, Kriox, lavaparabrisas, líquidos de freno/ATF).
+    <div class="note" id="notaPie">
+      Build v1.7 · Excluidos: Emiliano Sánchez, Dylan Costa con legajo 80 (sí cuenta 70), CBIO para Ignacio Gauna y no-lubricantes (FRAM, lámparas, filtros, escaneo, Azul 32, Kriox, lavaparabrisas, líquidos de freno/ATF).
     </div>
   </div>
 
   <script>
+    const APP_VERSION = "v1.7";
+    const APP_BUILD_DATE = "2026-12-21";
+
     const CSV_DEBO_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQ0R8EMaH3B8Lzj7n4XrmrHLwotKyBE-gwyfdXwWZAmBGQqfnwMfEHjGmRE1Ux9SSbF2pskfGMZ8h7G/pub?gid=0&single=true&output=csv";
     const CSV_RUTA_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQ0R8EMaH3B8Lzj7n4XrmrHLwotKyBE-gwyfdXwWZAmBGQqfnwMfEHjGmRE1Ux9SSbF2pskfGMZ8h7G/pub?gid=1005448245&single=true&output=csv";
 
@@ -272,7 +294,7 @@
     let anioActivo = "TODOS";
     let mesActivo = "TODOS";
     let ultimoResumen = null;
-    let debugStats = { deboFilas: 0, rutaFilas: 0, rutaSumadas: 0, rutaExcluidas: 0 };
+    let debugStats = { deboFilas: 0, deboSumadas: 0, rutaFilas: 0, rutaSumadas: 0, rutaExcluidas: 0 };
 
     function normalizar(texto) {
       return (texto || "")
@@ -416,14 +438,18 @@
 
         if (sector === "35" && detalle) {
           const op = parsearOperario(nomOp, codOp);
-          agregarRegistro("DEBO", op, detalle, cantidad, periodoActual, false);
+          if (agregarRegistro("DEBO", op, detalle, cantidad, periodoActual, false)) {
+            debugStats.deboSumadas++;
+          }
           return;
         }
 
         const cantVieja = parsearCantidad(cols[2]);
         if (/^\d+$/.test(codOp) && nomOp && String(cols[0] || "").startsWith("35") && !isNaN(cantVieja)) {
           const op = parsearOperario(nomOp, codOp);
-          agregarRegistro("DEBO", op, nomOp, cantVieja, periodoActual, false);
+          if (agregarRegistro("DEBO", op, nomOp, cantVieja, periodoActual, false)) {
+            debugStats.deboSumadas++;
+          }
         }
       });
     }
@@ -450,11 +476,21 @@
       return new Promise((resolve, reject) => {
         if (!url) return resolve([]);
         const sep = url.includes("?") ? "&" : "?";
-        const bustUrl = `${url}${sep}_t=${Date.now()}`;
+        const bustUrl = `${url}${sep}_v=${encodeURIComponent(APP_VERSION)}&_t=${Date.now()}`;
         Papa.parse(bustUrl, {
-          download: true, header: false, skipEmptyLines: true,
-          complete: res => resolve(res.data || []),
-          error: reject
+          download: true,
+          header: false,
+          skipEmptyLines: true,
+          complete: res => {
+            const data = res.data || [];
+            const firstCell = String(data[0]?.[0] || "");
+            if (firstCell.includes("<!DOCTYPE") || firstCell.includes("<html")) {
+              reject(new Error("El enlace devolvió HTML y no CSV"));
+              return;
+            }
+            resolve(data);
+          },
+          error: err => reject(err || new Error("Error de red al leer CSV"))
         });
       });
     }
@@ -587,9 +623,9 @@
         mesActivo === "TODOS" ? "Todos los meses" : (NOMBRES_MES[mesActivo] || mesActivo)
       ].join(" · ");
 
-      document.getElementById("subtituloPeriodo").textContent = `YPF APIES 227 · ${etiquetaPeriodo}`;
+      document.getElementById("subtituloPeriodo").textContent = `YPF APIES 227 · ${etiquetaPeriodo} · ${APP_VERSION} (${APP_BUILD_DATE})`;
       document.getElementById("estadoFuentes").textContent =
-        `Filas: ${filtrados.length} | DEBO: ${debugStats.deboFilas} | Ruta: ${debugStats.rutaSumadas}/${debugStats.rutaFilas} (excl: ${debugStats.rutaExcluidas})`;
+        `[${APP_VERSION}] Mostrando: ${filtrados.length} | DEBO: ${debugStats.deboSumadas}/${debugStats.deboFilas} | Ruta: ${debugStats.rutaSumadas}/${debugStats.rutaFilas} (excl: ${debugStats.rutaExcluidas})`;
 
       const sinFechaCount = registros.filter(r => r.anio === "SIN-FECHA").length;
       document.getElementById("avisoSinFecha").textContent = sinFechaCount > 0
@@ -608,6 +644,12 @@
       ultimoResumen = { etiquetaPeriodo, totalGlobal, premiumGlobal, sinteticoGlobal, ranking };
     }
 
+    document.getElementById("btnForzarRecarga").addEventListener("click", () => {
+      const url = new URL(window.location.href);
+      url.searchParams.set("v", `${APP_VERSION}-${Date.now()}`);
+      window.location.replace(url.toString());
+    });
+
     document.getElementById("btnCopiarWa").addEventListener("click", async () => {
       if (!ultimoResumen) return;
       const topTotales = [...ultimoResumen.ranking]
@@ -617,7 +659,7 @@
         .join("\n");
 
       const texto = [
-        `*Ranking Lubricantes — YPF APIES 227*`,
+        `*Ranking Lubricantes — YPF APIES 227* (${APP_VERSION})`,
         `Período: ${ultimoResumen.etiquetaPeriodo}`,
         `Total: ${ultimoResumen.totalGlobal.toFixed(1)} L | Premium: ${ultimoResumen.premiumGlobal.toFixed(1)} L | Sintéticos: ${ultimoResumen.sinteticoGlobal.toFixed(1)} L`,
         ``,
@@ -636,21 +678,32 @@
     });
 
     (async () => {
-      try {
-        const [filasDebo, filasRuta] = await Promise.all([
-          parseCsv(CSV_DEBO_URL),
-          parseCsv(CSV_RUTA_URL)
-        ]);
-        extraerDebo(filasDebo);
-        extraerRuta(filasRuta);
-        construirControlesPeriodo();
-        renderDashboard();
-      } catch {
-        const msg = '<tr><td colspan="4">Error al cargar alguno de los CSV.</td></tr>';
-        document.getElementById("tablaPremium").innerHTML = msg;
-        document.getElementById("tablaSinteticos").innerHTML = msg;
-        document.getElementById("tablaTotales").innerHTML = '<tr><td colspan="5">Error al cargar alguno de los CSV.</td></tr>';
-        document.getElementById("estadoFuentes").textContent = "Error al leer CSV de Google Sheets.";
+      document.getElementById("badgeVersion").textContent = APP_VERSION;
+      const estadoEl = document.getElementById("estadoFuentes");
+      const [resDebo, resRuta] = await Promise.allSettled([
+        parseCsv(CSV_DEBO_URL),
+        parseCsv(CSV_RUTA_URL)
+      ]);
+
+      const mensajes = [];
+
+      if (resDebo.status === "fulfilled") {
+        extraerDebo(resDebo.value);
+      } else {
+        mensajes.push(`DEBO error: ${resDebo.reason?.message || resDebo.reason}`);
+      }
+
+      if (resRuta.status === "fulfilled") {
+        extraerRuta(resRuta.value);
+      } else {
+        mensajes.push(`Ruta error: ${resRuta.reason?.message || resRuta.reason}`);
+      }
+
+      construirControlesPeriodo();
+      renderDashboard();
+
+      if (mensajes.length) {
+        estadoEl.textContent = `${estadoEl.textContent} · ${mensajes.join(" | ")}`;
       }
     })();
   </script>
