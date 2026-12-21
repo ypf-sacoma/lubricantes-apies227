@@ -272,6 +272,7 @@
     let anioActivo = "TODOS";
     let mesActivo = "TODOS";
     let ultimoResumen = null;
+    let debugStats = { deboFilas: 0, rutaFilas: 0, rutaSumadas: 0, rutaExcluidas: 0 };
 
     function normalizar(texto) {
       return (texto || "")
@@ -335,21 +336,21 @@
     function litrosPorUnidad(detalle) {
       const t = normalizar(detalle);
       if (t.includes("ESCANEO")) return 0;
-      if (t.includes("4/4") || /\b4\s*LT\b/.test(t) || /\b4\s*L\b/.test(t) || /\(\s*4\s*L\s*\)/.test(t)) return 4;
+      if (t.includes("4/4") || /\b4\s*LT\b/.test(t) || /\b4\s*L\b/.test(t) || /\(\s*4\s*L\b/.test(t)) return 4;
       if (t.includes("BI10") || /\b10\s*L\b/.test(t)) return 10;
       if (t.includes("200") && t.includes("C24/")) return 0.2;
       if (t.includes("100 CC") || t.includes("X100")) return 0.1;
-      if (t.includes("12/1") || t.includes("C12/1") || /\b1\s*LT\b/.test(t) || /\b1\s*L\b/.test(t) || /X\s*1\s*LT/.test(t)) return 1;
+      if (t.includes("12/1") || t.includes("C12/1") || /\b1\s*LT\b/.test(t) || /\b1\s*L\b/.test(t) || /\(\s*1\s*L\b/.test(t) || /X\s*1\s*LT/.test(t)) return 1;
       if (t.includes("CBIO")) return 4;
       return 1;
     }
 
     function agregarRegistro(origen, op, detalle, cantidad, periodo, yaEnLitros = false) {
-      if (estaExcluido(op)) return;
-      if (VENDEDORES_SIN_CBIO.has(op.nombreNorm) && esCbio(detalle)) return;
+      if (estaExcluido(op)) return false;
+      if (VENDEDORES_SIN_CBIO.has(op.nombreNorm) && esCbio(detalle)) return false;
 
       const factor = yaEnLitros ? 1 : litrosPorUnidad(detalle);
-      if (factor === 0 || isNaN(cantidad) || cantidad <= 0) return;
+      if (factor === 0 || isNaN(cantidad) || cantidad <= 0) return false;
 
       const litros = cantidad * factor;
       registros.push({
@@ -362,9 +363,11 @@
         anio: periodo ? periodo.anio : "SIN-FECHA",
         mes: periodo ? periodo.mes : "SIN-FECHA"
       });
+      return true;
     }
 
     function extraerDebo(filas) {
+      debugStats.deboFilas = Math.max(0, filas.length - 1);
       let periodoActual = null;
 
       filas.forEach(cols => {
@@ -402,6 +405,7 @@
     }
 
     function extraerRuta(filas) {
+      debugStats.rutaFilas = Math.max(0, filas.length - 1);
       filas.forEach((cols, i) => {
         if (i === 0) return;
         const fechaRaw = (cols[RUTA_COLS.fecha] || "").trim();
@@ -411,11 +415,16 @@
         if (!opRaw || !producto) return;
 
         const prodNorm = normalizar(producto);
-        if (/\bFRAM\b|\bLAMP\.|\bFILTRO\b|\bESCANEO\b|\bAZUL\s*32\b/.test(prodNorm)) return;
+        if (/\bFRAM\b|\bLAMP\.|\bFILTRO\b|\bESCANEO\b|\bAZUL\s*32\b|\bKRIOX\b|\bLAVAPARABRISAS\b/.test(prodNorm)) {
+          debugStats.rutaExcluidas++;
+          return;
+        }
 
         const op = parsearOperario(opRaw);
         const periodo = parsearFechaPeriodo(fechaRaw);
-        agregarRegistro("RUTA", op, producto, cantidad, periodo, RUTA_COLS.cantidadYaEnLitros);
+        const ok = agregarRegistro("RUTA", op, producto, cantidad, periodo, RUTA_COLS.cantidadYaEnLitros);
+        if (ok) debugStats.rutaSumadas++;
+        else debugStats.rutaExcluidas++;
       });
     }
 
@@ -561,7 +570,8 @@
       ].join(" · ");
 
       document.getElementById("subtituloPeriodo").textContent = `YPF APIES 227 · ${etiquetaPeriodo}`;
-      document.getElementById("estadoFuentes").textContent = `Filas computadas: ${filtrados.length} (DEBO + YPF en Ruta)`;
+      document.getElementById("estadoFuentes").textContent =
+        `Filas: ${filtrados.length} | DEBO: ${debugStats.deboFilas} | Ruta: ${debugStats.rutaSumadas}/${debugStats.rutaFilas} (excl: ${debugStats.rutaExcluidas})`;
 
       const sinFechaCount = registros.filter(r => r.anio === "SIN-FECHA").length;
       document.getElementById("avisoSinFecha").textContent = sinFechaCount > 0
