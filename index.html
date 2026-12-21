@@ -20,20 +20,58 @@
       --card: #ffffff;
       --text: #1f2937;
       --muted: #6b7280;
+      --border: #e5e7eb;
     }
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
     body { margin: 0; background: var(--bg); color: var(--text); padding: 16px; }
-    .container { max-width: 960px; margin: 0 auto; }
+    .container { max-width: 980px; margin: 0 auto; }
+
     header {
       background: linear-gradient(135deg, var(--ypf-blue) 0%, var(--ypf-blue-dark) 100%);
-      color: #fff; padding: 18px 20px; border-radius: 14px; margin-bottom: 16px;
+      color: #fff; padding: 18px 20px; border-radius: 14px; margin-bottom: 14px;
       box-shadow: 0 4px 12px rgba(0, 51, 160, 0.18);
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
     }
     header h1 { margin: 0; font-size: 1.35rem; }
     header p { margin: 4px 0 0; font-size: 0.9rem; opacity: 0.9; }
+
+    .btn-wa {
+      background: #16a34a; color: #fff; border: none; border-radius: 10px;
+      padding: 10px 14px; font-weight: 600; font-size: 0.88rem; cursor: pointer;
+    }
+    .btn-wa:hover { background: #15803d; }
+
+    .period-panel {
+      background: var(--card); border-radius: 12px; padding: 12px 14px;
+      margin-bottom: 16px; box-shadow: 0 2px 6px rgba(0,0,0,0.06);
+    }
+    .year-tabs {
+      display: flex; gap: 8px; flex-wrap: wrap; border-bottom: 1px solid var(--border);
+      padding-bottom: 10px; margin-bottom: 10px;
+    }
+    .tab-btn {
+      border: 1px solid var(--border); background: #f9fafb; color: var(--text);
+      padding: 7px 14px; border-radius: 999px; font-weight: 600; font-size: 0.86rem; cursor: pointer;
+    }
+    .tab-btn.active { background: var(--ypf-blue); color: #fff; border-color: var(--ypf-blue); }
+    .month-pills { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .month-label { font-size: 0.8rem; color: var(--muted); font-weight: 600; margin-right: 4px; }
+    .pill-btn {
+      border: 1px solid var(--border); background: #fff; color: var(--text);
+      padding: 5px 11px; border-radius: 8px; font-size: 0.82rem; font-weight: 500; cursor: pointer;
+    }
+    .pill-btn.active {
+      background: var(--ypf-blue-light); color: var(--ypf-blue-dark);
+      border-color: var(--ypf-blue); font-weight: 700;
+    }
+    .period-summary {
+      margin-top: 10px; font-size: 0.82rem; color: var(--muted);
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+    }
+
     .kpis {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-      gap: 12px; margin-bottom: 18px;
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px; margin-bottom: 14px;
     }
     .kpi {
       background: var(--card); padding: 16px; border-radius: 12px;
@@ -45,46 +83,79 @@
     .kpi strong { display: block; margin-top: 4px; font-size: 1.75rem; color: var(--ypf-blue); }
     .kpi.premium strong { color: var(--auro-dark); }
     .kpi.sintetico strong { color: var(--elaion-dark); }
-    .rankings-grid { display: grid; grid-template-columns: 1fr; gap: 16px; }
-    .card {
-      background: var(--card); border-radius: 12px; overflow: hidden;
-      box-shadow: 0 2px 8px rgba(0,0,0,0.07);
+
+    .goal-card {
+      background: var(--card); border-radius: 12px; padding: 12px 16px;
+      margin-bottom: 18px; box-shadow: 0 2px 6px rgba(0,0,0,0.06);
     }
+    .goal-top { display: flex; justify-content: space-between; font-size: 0.85rem; margin-bottom: 6px; font-weight: 600; }
+    .progress-track { width: 100%; height: 10px; background: #e5e7eb; border-radius: 999px; overflow: hidden; }
+    .progress-fill {
+      height: 100%; width: 0%; background: linear-gradient(90deg, var(--ypf-blue), var(--auro-gold));
+      transition: width 0.25s ease;
+    }
+
+    .rankings-grid { display: grid; grid-template-columns: 1fr; gap: 16px; }
+    .card { background: var(--card); border-radius: 12px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.07); }
     .card-header {
       padding: 14px 18px; color: #fff;
-      display: flex; justify-content: space-between; align-items: center;
-      flex-wrap: wrap; gap: 6px;
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px;
     }
     .card-header h2 { margin: 0; font-size: 1.08rem; }
-    .card-header small { font-size: 0.78rem; opacity: 0.9; }
+    .card-header small { font-size: 0.78rem; opacity: 0.92; }
+
     .card.theme-premium .card-header { background: linear-gradient(135deg, var(--auro-dark) 0%, #3a3019 60%, var(--auro-gold) 100%); }
     .card.theme-premium th { background: var(--auro-light); color: var(--auro-dark); border-bottom: 2px solid var(--auro-gold); }
     .card.theme-premium .badge { background: var(--auro-gold); color: #fff; }
+    .card.theme-premium .bar-fill { background: var(--auro-gold); }
+
     .card.theme-sintetico .card-header { background: linear-gradient(135deg, var(--elaion-dark) 0%, var(--elaion-grey) 100%); }
     .card.theme-sintetico th { background: var(--elaion-light); color: var(--elaion-dark); border-bottom: 2px solid var(--elaion-grey); }
     .card.theme-sintetico .badge { background: var(--elaion-grey); color: #fff; }
+    .card.theme-sintetico .bar-fill { background: var(--elaion-grey); }
+
     .card.theme-total .card-header { background: linear-gradient(135deg, var(--ypf-blue-dark) 0%, var(--ypf-blue) 100%); }
     .card.theme-total th { background: var(--ypf-blue-light); color: var(--ypf-blue); border-bottom: 2px solid var(--ypf-blue); }
     .card.theme-total .badge { background: var(--ypf-blue); color: #fff; }
+    .card.theme-total .bar-fill { background: var(--ypf-blue); }
+
     .table-wrap { overflow-x: auto; padding: 0 14px 14px; }
     table { width: 100%; border-collapse: collapse; font-size: 0.92rem; margin-top: 10px; }
-    th, td { padding: 10px 8px; text-align: left; border-bottom: 1px solid #e5e7eb; }
+    th, td { padding: 10px 8px; text-align: left; border-bottom: 1px solid var(--border); }
     th { font-weight: 600; }
     td.num, th.num { text-align: right; white-space: nowrap; }
     tr:last-child td { border-bottom: none; }
+
     .badge {
       display: inline-block; min-width: 24px; text-align: center;
       padding: 2px 8px; border-radius: 99px; font-size: 0.78rem; font-weight: 700;
     }
+    .mini-bar {
+      width: 90px; height: 7px; background: #eef2f7; border-radius: 999px;
+      overflow: hidden; display: inline-block; vertical-align: middle; margin-left: 8px;
+    }
+    .bar-fill { height: 100%; border-radius: 999px; }
     .note { margin-top: 16px; font-size: 0.8rem; color: var(--muted); text-align: center; }
   </style>
 </head>
 <body>
   <div class="container">
     <header>
-      <h1>Seguimiento de Lubricantes — Sacoma S.A.</h1>
-      <p>YPF APIES 227 · DEBO + YPF en Ruta (incluye CBIO)</p>
+      <div>
+        <h1>Seguimiento de Lubricantes — Sacoma S.A.</h1>
+        <p id="subtituloPeriodo">YPF APIES 227 · DEBO + YPF en Ruta (incluye CBIO)</p>
+      </div>
+      <button class="btn-wa" id="btnCopiarWa" type="button">Copiar ranking WhatsApp</button>
     </header>
+
+    <section class="period-panel" aria-label="Selector de año y mes">
+      <div class="year-tabs" id="yearTabs"></div>
+      <div class="month-pills" id="monthPills"></div>
+      <div class="period-summary">
+        <span id="estadoFuentes">Cargando reportes...</span>
+        <span id="avisoSinFecha"></span>
+      </div>
+    </section>
 
     <div class="kpis">
       <div class="kpi premium">
@@ -100,6 +171,16 @@
         <strong id="kpiTotal">0.0 L</strong>
       </div>
     </div>
+
+    <section class="goal-card">
+      <div class="goal-top">
+        <span id="goalLabel">Meta mensual de referencia: 250.0 L</span>
+        <span id="goalPct">0%</span>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" id="goalBar"></div>
+      </div>
+    </section>
 
     <div class="rankings-grid">
       <section class="card theme-premium">
@@ -173,13 +254,24 @@
     const CSV_DEBO_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQ0R8EMaH3B8Lzj7n4XrmrHLwotKyBE-gwyfdXwWZAmBGQqfnwMfEHjGmRE1Ux9SSbF2pskfGMZ8h7G/pub?gid=0&single=true&output=csv";
     const CSV_RUTA_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQ0R8EMaH3B8Lzj7n4XrmrHLwotKyBE-gwyfdXwWZAmBGQqfnwMfEHjGmRE1Ux9SSbF2pskfGMZ8h7G/pub?gid=1005448245&single=true&output=csv";
 
-    // Columnas de YPF en Ruta: Fecha(0), Planilla(1), Operario(2), Sec.-Producto(3), Cantidad(4)
-    const RUTA_COLS = { operador: 2, producto: 3, cantidad: 4, cantidadYaEnLitros: false };
+    const META_MENSUAL_LITROS = 250;
+    const RUTA_COLS = { fecha: 0, operador: 2, producto: 3, cantidad: 4, cantidadYaEnLitros: false };
+
+    const NOMBRES_MES = {
+      "01": "Ene", "02": "Feb", "03": "Mar", "04": "Abr",
+      "05": "May", "06": "Jun", "07": "Jul", "08": "Ago",
+      "09": "Sep", "10": "Oct", "11": "Nov", "12": "Dic"
+    };
 
     const PALABRAS_PREMIUM = ["MI", "TS", "FS", "AURO", "EXTRAVIDA", "XV", "ROD"];
     const NOMBRES_EXCLUIDOS = new Set(["EMILIANO SANCHEZ"]);
     const USUARIOS_NOMBRES_EXCLUIDOS = new Set(["80|DYLAN COSTA"]);
     const VENDEDORES_SIN_CBIO = new Set(["IGNACIO GAUNA"]);
+
+    let registros = [];
+    let anioActivo = "TODOS";
+    let mesActivo = "TODOS";
+    let ultimoResumen = null;
 
     function normalizar(texto) {
       return (texto || "")
@@ -190,21 +282,32 @@
         .trim();
     }
 
+    function parsearFechaPeriodo(raw) {
+      const s = (raw || "").trim();
+      if (!s) return null;
+      let m = s.match(/FECHA\s*(?:DESDE|HASTA)?\s*:?\s*(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})/i)
+        || s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})/);
+      if (m) {
+        const mes = m[2].padStart(2, "0");
+        const anio = m[3].length === 2 ? `20${m[3]}` : m[3];
+        if (NOMBRES_MES[mes]) return { anio, mes, clave: `${anio}-${mes}` };
+      }
+      m = s.match(/^(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})/);
+      if (m) {
+        const anio = m[1];
+        const mes = m[2].padStart(2, "0");
+        if (NOMBRES_MES[mes]) return { anio, mes, clave: `${anio}-${mes}` };
+      }
+      return null;
+    }
+
     function parsearOperario(raw, legajoFallback = "") {
       const limpio = (raw || "").trim();
       const match = limpio.match(/^(\d+)\s*-\s*(.+)$/);
       if (match) {
-        return {
-          legajo: match[1].trim(),
-          nombre: match[2].trim(),
-          nombreNorm: normalizar(match[2])
-        };
+        return { legajo: match[1].trim(), nombre: match[2].trim(), nombreNorm: normalizar(match[2]) };
       }
-      return {
-        legajo: String(legajoFallback || "").trim(),
-        nombre: limpio,
-        nombreNorm: normalizar(limpio)
-      };
+      return { legajo: String(legajoFallback || "").trim(), nombre: limpio, nombreNorm: normalizar(limpio) };
     }
 
     function estaExcluido(op) {
@@ -214,9 +317,7 @@
       return false;
     }
 
-    function esCbio(detalle) {
-      return /\bCBIO\b/.test(normalizar(detalle));
-    }
+    function esCbio(detalle) { return /\bCBIO\b/.test(normalizar(detalle)); }
 
     function esPremium(detalle) {
       const t = normalizar(detalle);
@@ -243,7 +344,7 @@
       return 1;
     }
 
-    function acumularVenta(estado, op, detalle, cantidad, yaEnLitros = false) {
+    function agregarRegistro(origen, op, detalle, cantidad, periodo, yaEnLitros = false) {
       if (estaExcluido(op)) return;
       if (VENDEDORES_SIN_CBIO.has(op.nombreNorm) && esCbio(detalle)) return;
 
@@ -251,52 +352,74 @@
       if (factor === 0 || isNaN(cantidad) || cantidad <= 0) return;
 
       const litros = cantidad * factor;
-      const prem = esPremium(detalle);
-      const sint = esSintetico(detalle);
-
-      if (!estado.porVendedor[op.nombreNorm]) {
-        estado.porVendedor[op.nombreNorm] = { nombre: op.nombre, total: 0, premium: 0, sintetico: 0 };
-      }
-
-      estado.porVendedor[op.nombreNorm].total += litros;
-      if (prem) estado.porVendedor[op.nombreNorm].premium += litros;
-      if (sint) estado.porVendedor[op.nombreNorm].sintetico += litros;
-
-      estado.totalGlobal += litros;
-      if (prem) estado.premiumGlobal += litros;
-      if (sint) estado.sinteticoGlobal += litros;
+      registros.push({
+        origen,
+        nombreNorm: op.nombreNorm,
+        nombre: op.nombre,
+        litros,
+        premium: esPremium(detalle) ? litros : 0,
+        sintetico: esSintetico(detalle) ? litros : 0,
+        anio: periodo ? periodo.anio : "SIN-FECHA",
+        mes: periodo ? periodo.mes : "SIN-FECHA"
+      });
     }
 
-    function procesarDebo(filas, estado) {
-      let vendedorActual = null;
-      filas.forEach((cols, i) => {
-        if (i === 0) return;
-        const codigo = (cols[0] || "").trim();
-        const detalle = (cols[1] || "").trim();
-        const cantidad = parseFloat(String(cols[2] || "").replace(",", ".").trim());
+    function extraerDebo(filas) {
+      let periodoActual = null;
 
-        if (normalizar(detalle) === "TOTAL") return;
-        if (/^\d+$/.test(codigo) && detalle) {
-          vendedorActual = parsearOperario(detalle, codigo);
+      filas.forEach(cols => {
+        if (!cols || !cols.length) return;
+        const textoFila = cols.join(" ");
+
+        // Detecta bloque diario: "Fecha Desde: 01/12/2026"
+        const fechaBloque = parsearFechaPeriodo(textoFila);
+        if (fechaBloque && /FECHA/i.test(textoFila)) {
+          periodoActual = fechaBloque;
           return;
         }
-        if (vendedorActual && codigo.startsWith("35")) {
-          acumularVenta(estado, vendedorActual, detalle, cantidad, false);
+
+        const codOp = (cols[0] || "").trim();
+        const nomOp = (cols[1] || "").trim();
+        const sector = (cols[2] || "").trim();
+        const detalle = (cols[4] || "").trim();
+        const cantRaw = String(cols[7] || "").replace(",", ".").trim();
+        const cantidad = parseFloat(cantRaw);
+
+        // Ignorar encabezados o subtotales
+        if (!codOp || !/^\d+$/.test(codOp)) return;
+        if (normalizar(nomOp).includes("SUB TOTAL") || normalizar(detalle) === "TOTAL") return;
+
+        // Formato nuevo (10 columnas: Cód. Operario, Nombre, Sector 35, Cód. Prod, Detalle, ..., Cantidad)
+        if (sector === "35" && detalle) {
+          const op = parsearOperario(nomOp, codOp);
+          agregarRegistro("DEBO", op, detalle, cantidad, periodoActual, false);
+          return;
+        }
+
+        // Respaldo por si algún bloque viejo quedó con formato 3 columnas
+        const cantVieja = parseFloat(String(cols[2] || "").replace(",", ".").trim());
+        if (/^\d+$/.test(codOp) && nomOp && String(cols[0] || "").startsWith("35") && !isNaN(cantVieja)) {
+          const op = parsearOperario(nomOp, codOp);
+          agregarRegistro("DEBO", op, nomOp, cantVieja, periodoActual, false);
         }
       });
     }
 
-    function procesarRuta(filas, estado) {
+    function extraerRuta(filas) {
       filas.forEach((cols, i) => {
         if (i === 0) return;
+        const fechaRaw = (cols[RUTA_COLS.fecha] || "").trim();
         const opRaw = (cols[RUTA_COLS.operador] || "").trim();
         const producto = (cols[RUTA_COLS.producto] || "").trim();
         const cantidad = parseFloat(String(cols[RUTA_COLS.cantidad] || "").replace(",", ".").trim());
         if (!opRaw || !producto) return;
-        const op = parsearOperario(opRaw);
+
         const codProd = normalizar(producto);
         if (!codProd.startsWith("35-") && !codProd.startsWith("35 ")) return;
-        acumularVenta(estado, op, producto, cantidad, RUTA_COLS.cantidadYaEnLitros);
+
+        const op = parsearOperario(opRaw);
+        const periodo = parsearFechaPeriodo(fechaRaw);
+        agregarRegistro("RUTA", op, producto, cantidad, periodo, RUTA_COLS.cantidadYaEnLitros);
       });
     }
 
@@ -304,68 +427,204 @@
       return new Promise((resolve, reject) => {
         if (!url) return resolve([]);
         Papa.parse(url, {
-          download: true,
-          header: false,
-          skipEmptyLines: true,
+          download: true, header: false, skipEmptyLines: true,
           complete: res => resolve(res.data || []),
           error: reject
         });
       });
     }
 
-    function renderSimple(tbodyId, porVendedor, campo) {
-      const tbody = document.getElementById(tbodyId);
-      const ranking = Object.values(porVendedor)
-        .filter(d => d[campo] > 0)
-        .sort((a, b) => b[campo] - a[campo]);
+    function construirControlesPeriodo() {
+      const anios = Array.from(new Set(registros.map(r => r.anio))).sort((a, b) => {
+        if (a === "SIN-FECHA") return 1;
+        if (b === "SIN-FECHA") return -1;
+        return b.localeCompare(a);
+      });
 
-      if (!ranking.length) {
-        tbody.innerHTML = '<tr><td colspan="4">Sin ventas registradas en esta categoría.</td></tr>';
+      const yearTabs = document.getElementById("yearTabs");
+      const listaTabs = ["TODOS", ...anios];
+      if (!listaTabs.includes(anioActivo)) anioActivo = listaTabs[0];
+
+      yearTabs.innerHTML = listaTabs.map(a => {
+        const label = a === "TODOS" ? "Todos los años" : a === "SIN-FECHA" ? "Sin fecha" : `Año ${a}`;
+        return `<button class="tab-btn ${a === anioActivo ? "active" : ""}" data-anio="${a}">${label}</button>`;
+      }).join("");
+
+      yearTabs.querySelectorAll(".tab-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          anioActivo = btn.dataset.anio;
+          mesActivo = "TODOS";
+          construirControlesPeriodo();
+          renderDashboard();
+        });
+      });
+
+      const base = anioActivo === "TODOS" ? registros : registros.filter(r => r.anio === anioActivo);
+      const meses = Array.from(new Set(base.map(r => r.mes))).sort((a, b) => {
+        if (a === "SIN-FECHA") return 1;
+        if (b === "SIN-FECHA") return -1;
+        return a.localeCompare(b);
+      });
+
+      const monthPills = document.getElementById("monthPills");
+      const listaMeses = ["TODOS", ...meses];
+      if (!listaMeses.includes(mesActivo)) mesActivo = "TODOS";
+
+      monthPills.innerHTML = `<span class="month-label">Mes:</span>` + listaMeses.map(m => {
+        const label = m === "TODOS" ? "Todos" : m === "SIN-FECHA" ? "Sin fecha" : (NOMBRES_MES[m] || m);
+        return `<button class="pill-btn ${m === mesActivo ? "active" : ""}" data-mes="${m}">${label}</button>`;
+      }).join("");
+
+      monthPills.querySelectorAll(".pill-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          mesActivo = btn.dataset.mes;
+          construirControlesPeriodo();
+          renderDashboard();
+        });
+      });
+    }
+
+    function renderSimple(tbodyId, ranking, campo, maxVal) {
+      const tbody = document.getElementById(tbodyId);
+      const filtrados = ranking.filter(d => d[campo] > 0).sort((a, b) => b[campo] - a[campo]);
+      if (!filtrados.length) {
+        tbody.innerHTML = '<tr><td colspan="4">Sin ventas registradas en este período.</td></tr>';
         return;
       }
-      tbody.innerHTML = ranking.map((d, idx) => {
+      tbody.innerHTML = filtrados.map((d, idx) => {
         const pct = d.total > 0 ? ((d[campo] / d.total) * 100).toFixed(0) : "0";
-        return `<tr><td><span class="badge">${idx + 1}</span></td><td>${d.nombre}</td><td class="num"><strong>${d[campo].toFixed(1)} L</strong></td><td class="num">${pct}%</td></tr>`;
+        const ancho = maxVal > 0 ? Math.max(4, Math.round((d[campo] / maxVal) * 100)) : 0;
+        return `
+          <tr>
+            <td><span class="badge">${idx + 1}</span></td>
+            <td>${d.nombre}</td>
+            <td class="num"><strong>${d[campo].toFixed(1)} L</strong><span class="mini-bar"><span class="bar-fill" style="width:${ancho}%"></span></span></td>
+            <td class="num">${pct}%</td>
+          </tr>
+        `;
       }).join("");
     }
 
-    function renderTotales(porVendedor) {
+    function renderTotales(ranking) {
       const tbody = document.getElementById("tablaTotales");
-      const ranking = Object.values(porVendedor)
-        .filter(d => d.total > 0)
-        .sort((a, b) => b.total - a.total);
-
-      if (!ranking.length) {
-        tbody.innerHTML = '<tr><td colspan="5">No se encontraron ventas en el archivo.</td></tr>';
+      const filtrados = ranking.filter(d => d.total > 0).sort((a, b) => b.total - a.total);
+      if (!filtrados.length) {
+        tbody.innerHTML = '<tr><td colspan="5">No se encontraron ventas en este período.</td></tr>';
         return;
       }
-      tbody.innerHTML = ranking.map((d, idx) => (
-        `<tr><td><span class="badge">${idx + 1}</span></td><td>${d.nombre}</td><td class="num"><strong>${d.total.toFixed(1)} L</strong></td><td class="num">${d.premium.toFixed(1)} L</td><td class="num">${d.sintetico.toFixed(1)} L</td></tr>`
-      )).join("");
+      const maxVal = filtrados[0].total;
+      tbody.innerHTML = filtrados.map((d, idx) => {
+        const ancho = maxVal > 0 ? Math.max(4, Math.round((d.total / maxVal) * 100)) : 0;
+        return `
+          <tr>
+            <td><span class="badge">${idx + 1}</span></td>
+            <td>${d.nombre}</td>
+            <td class="num"><strong>${d.total.toFixed(1)} L</strong><span class="mini-bar"><span class="bar-fill" style="width:${ancho}%"></span></span></td>
+            <td class="num">${d.premium.toFixed(1)} L</td>
+            <td class="num">${d.sintetico.toFixed(1)} L</td>
+          </tr>
+        `;
+      }).join("");
     }
 
+    function renderDashboard() {
+      const filtrados = registros.filter(r => {
+        if (anioActivo !== "TODOS" && r.anio !== anioActivo) return false;
+        if (mesActivo !== "TODOS" && r.mes !== mesActivo) return false;
+        return true;
+      });
+
+      const porVendedor = {};
+      let totalGlobal = 0, premiumGlobal = 0, sinteticoGlobal = 0;
+
+      filtrados.forEach(r => {
+        if (!porVendedor[r.nombreNorm]) {
+          porVendedor[r.nombreNorm] = { nombre: r.nombre, total: 0, premium: 0, sintetico: 0 };
+        }
+        porVendedor[r.nombreNorm].total += r.litros;
+        porVendedor[r.nombreNorm].premium += r.premium;
+        porVendedor[r.nombreNorm].sintetico += r.sintetico;
+        totalGlobal += r.litros;
+        premiumGlobal += r.premium;
+        sinteticoGlobal += r.sintetico;
+      });
+
+      const ranking = Object.values(porVendedor);
+      const maxPrem = Math.max(0, ...ranking.map(d => d.premium));
+      const maxSint = Math.max(0, ...ranking.map(d => d.sintetico));
+
+      document.getElementById("kpiPremium").textContent = `${premiumGlobal.toFixed(1)} L`;
+      document.getElementById("kpiSintetico").textContent = `${sinteticoGlobal.toFixed(1)} L`;
+      document.getElementById("kpiTotal").textContent = `${totalGlobal.toFixed(1)} L`;
+
+      const etiquetaPeriodo = [
+        anioActivo === "TODOS" ? "Todos los años" : (anioActivo === "SIN-FECHA" ? "Sin fecha" : anioActivo),
+        mesActivo === "TODOS" ? "Todos los meses" : (NOMBRES_MES[mesActivo] || mesActivo)
+      ].join(" · ");
+
+      document.getElementById("subtituloPeriodo").textContent = `YPF APIES 227 · ${etiquetaPeriodo}`;
+      document.getElementById("estadoFuentes").textContent = `Filas computadas: ${filtrados.length} (DEBO + YPF en Ruta)`;
+
+      const sinFechaCount = registros.filter(r => r.anio === "SIN-FECHA").length;
+      document.getElementById("avisoSinFecha").textContent = sinFechaCount > 0
+        ? `Nota: ${sinFechaCount} filas sin fecha figuran en "Sin fecha"`
+        : "";
+
+      const pctMeta = Math.min(100, Math.round((totalGlobal / META_MENSUAL_LITROS) * 100));
+      document.getElementById("goalLabel").textContent = `Meta mensual de referencia: ${META_MENSUAL_LITROS.toFixed(1)} L (${etiquetaPeriodo})`;
+      document.getElementById("goalPct").textContent = `${pctMeta}%`;
+      document.getElementById("goalBar").style.width = `${pctMeta}%`;
+
+      renderSimple("tablaPremium", ranking, "premium", maxPrem);
+      renderSimple("tablaSinteticos", ranking, "sintetico", maxSint);
+      renderTotales(ranking);
+
+      ultimoResumen = { etiquetaPeriodo, totalGlobal, premiumGlobal, sinteticoGlobal, ranking };
+    }
+
+    document.getElementById("btnCopiarWa").addEventListener("click", async () => {
+      if (!ultimoResumen) return;
+      const topTotales = [...ultimoResumen.ranking]
+        .sort((a, b) => b.total - a.total)
+        .slice(0, 8)
+        .map((d, i) => `${i + 1}. ${d.nombre}: ${d.total.toFixed(1)} L`)
+        .join("\n");
+
+      const texto = [
+        `*Ranking Lubricantes — YPF APIES 227*`,
+        `Período: ${ultimoResumen.etiquetaPeriodo}`,
+        `Total: ${ultimoResumen.totalGlobal.toFixed(1)} L | Premium: ${ultimoResumen.premiumGlobal.toFixed(1)} L | Sintéticos: ${ultimoResumen.sinteticoGlobal.toFixed(1)} L`,
+        ``,
+        topTotales || "Sin ventas"
+      ].join("\n");
+
+      try {
+        await navigator.clipboard.writeText(texto);
+        const btn = document.getElementById("btnCopiarWa");
+        const prev = btn.textContent;
+        btn.textContent = "¡Copiado!";
+        setTimeout(() => { btn.textContent = prev; }, 1800);
+      } catch {
+        alert(texto);
+      }
+    });
+
     (async () => {
-      const estado = { porVendedor: {}, totalGlobal: 0, premiumGlobal: 0, sinteticoGlobal: 0 };
       try {
         const [filasDebo, filasRuta] = await Promise.all([
           parseCsv(CSV_DEBO_URL),
           parseCsv(CSV_RUTA_URL)
         ]);
-        procesarDebo(filasDebo, estado);
-        procesarRuta(filasRuta, estado);
-
-        document.getElementById("kpiPremium").textContent = `${estado.premiumGlobal.toFixed(1)} L`;
-        document.getElementById("kpiSintetico").textContent = `${estado.sinteticoGlobal.toFixed(1)} L`;
-        document.getElementById("kpiTotal").textContent = `${estado.totalGlobal.toFixed(1)} L`;
-
-        renderSimple("tablaPremium", estado.porVendedor, "premium");
-        renderSimple("tablaSinteticos", estado.porVendedor, "sintetico");
-        renderTotales(estado.porVendedor);
+        extraerDebo(filasDebo);
+        extraerRuta(filasRuta);
+        construirControlesPeriodo();
+        renderDashboard();
       } catch {
         const msg = '<tr><td colspan="4">Error al cargar alguno de los CSV.</td></tr>';
         document.getElementById("tablaPremium").innerHTML = msg;
         document.getElementById("tablaSinteticos").innerHTML = msg;
         document.getElementById("tablaTotales").innerHTML = '<tr><td colspan="5">Error al cargar alguno de los CSV.</td></tr>';
+        document.getElementById("estadoFuentes").textContent = "Error al leer CSV de Google Sheets.";
       }
     })();
   </script>
