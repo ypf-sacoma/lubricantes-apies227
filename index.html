@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Tablero Lubricantes — YPF APIES 227 (v1.9)</title>
+  <title>Tablero Lubricantes — YPF APIES 227 (v1.11)</title>
   <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
   <style>
     :root {
@@ -162,7 +162,7 @@
       <div>
         <div class="title-row">
           <h1>Seguimiento de Lubricantes — Sacoma S.A.</h1>
-          <span class="ver-pill" id="badgeVersion">v1.9</span>
+          <span class="ver-pill" id="badgeVersion">v1.11</span>
         </div>
         <p id="subtituloPeriodo">YPF APIES 227 · DEBO + YPF en Ruta (incluye CBIO)</p>
       </div>
@@ -271,12 +271,12 @@
     </div>
 
     <div class="note" id="notaPie">
-      Build v1.9 · Excluidos: Emiliano Sánchez, Dylan Costa con legajo 80 (sí cuenta 70), CBIO para Ignacio Gauna y no-lubricantes (FRAM, lámparas, filtros, escaneo, Azul 32, Kriox, lavaparabrisas, líquidos de freno/ATF).
+      Build v1.11 · Excluidos: Emiliano Sánchez, Dylan Costa con legajo 80 (sí cuenta 70), CBIO para Ignacio Gauna y no-lubricantes (FRAM, lámparas, filtros, escaneo, Azul 32, Kriox, lavaparabrisas, líquidos de freno/ATF).
     </div>
   </div>
 
   <script>
-    const APP_VERSION = "v1.9";
+    const APP_VERSION = "v1.11";
     const APP_BUILD_DATE = "2026-12-21";
 
     const CSV_DEBO_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQ0R8EMaH3B8Lzj7n4XrmrHLwotKyBE-gwyfdXwWZAmBGQqfnwMfEHjGmRE1Ux9SSbF2pskfGMZ8h7G/pub?gid=0&single=true&output=csv";
@@ -301,28 +301,33 @@
     let mesActivo = "TODOS";
     let ultimoResumen = null;
     let debugStats = {
-      deboFilas: 0, deboSumadas: 0, deboLitros: 0, deboSample: "",
+      deboFilas: 0, deboSumadas: 0, deboLitros: 0, deboFechas: [], deboUltimaFecha: "", deboSample: "",
       rutaFilas: 0, rutaSumadas: 0, rutaExcluidas: 0, rutaLitros: 0, rutaSample: ""
     };
 
-    function normalizar(texto) {
-      return (texto || "")
-        .toUpperCase()
-        .normalize("NFD")
-        .replace(/[\u0300-\u036f]/g, "")
+    function limpiarTexto(texto) {
+      return String(texto ?? "")
+        .replace(/\u00A0/g, " ")
         .replace(/\s+/g, " ")
         .trim();
     }
 
+    function normalizar(texto) {
+      return limpiarTexto(texto)
+        .toUpperCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "");
+    }
+
     function limpiarNombreOperario(nombreRaw) {
-      return (nombreRaw || "")
+      return limpiarTexto(nombreRaw)
         .replace(/\bPLAYA\b/gi, "")
         .replace(/\s+/g, " ")
         .trim();
     }
 
     function parsearCantidad(raw) {
-      let s = String(raw ?? "").trim().replace(/\s+/g, "");
+      let s = limpiarTexto(raw).replace(/\s+/g, "");
       if (!s) return NaN;
       if (s.includes(",") && s.includes(".")) {
         s = s.lastIndexOf(",") > s.lastIndexOf(".")
@@ -334,30 +339,67 @@
       return parseFloat(s);
     }
 
+    function construirPeriodo(anioRaw, mesRaw, diaRaw = "01") {
+      const mes = String(mesRaw || "").padStart(2, "0");
+      const anio = String(anioRaw || "").length === 2 ? `20${anioRaw}` : String(anioRaw || "");
+      const dia = String(diaRaw || "01").padStart(2, "0");
+      if (!NOMBRES_MES[mes] || !/^\d{4}$/.test(anio)) return null;
+      return { anio, mes, clave: `${anio}-${mes}`, fechaTexto: `${dia}/${mes}/${anio}` };
+    }
+
     function parsearFechaPeriodo(raw) {
-      const s = (raw || "").trim();
+      const s = limpiarTexto(raw);
       if (!s) return null;
-      let m = s.match(/FECHA\s*(?:DESDE|HASTA)?\s*:?\s*(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})/i)
-        || s.match(/(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})/);
-      if (m) {
-        const mes = m[2].padStart(2, "0");
-        const anio = m[3].length === 2 ? `20${m[3]}` : m[3];
-        if (NOMBRES_MES[mes]) return { anio, mes, clave: `${anio}-${mes}` };
+
+      let m = s.match(/FECHA\s*(?:DESDE|HASTA)?\s*[:\-]?\s*(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})/i);
+      if (m) return construirPeriodo(m[3], m[2], m[1]);
+
+      m = s.match(/\b(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})\b/);
+      if (m) return construirPeriodo(m[3], m[2], m[1]);
+
+      m = s.match(/\b(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})\b/);
+      if (m) return construirPeriodo(m[1], m[2], m[3]);
+
+      return null;
+    }
+
+    function detectarPeriodoEnFilaDebo(cols) {
+      const celdas = cols.map(c => limpiarTexto(c)).filter(Boolean);
+      if (!celdas.length) return null;
+
+      // Prioridad 1: celda explícita con "Fecha Desde"
+      for (const c of celdas) {
+        if (/FECHA\s*DESDE/i.test(normalizar(c))) {
+          const p = parsearFechaPeriodo(c);
+          if (p) return p;
+        }
       }
-      m = s.match(/^(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})/);
-      if (m) {
-        const anio = m[1];
-        const mes = m[2].padStart(2, "0");
-        if (NOMBRES_MES[mes]) return { anio, mes, clave: `${anio}-${mes}` };
+
+      // Prioridad 2: celda con "Fecha Hasta" o "Fecha"
+      for (const c of celdas) {
+        if (/FECHA/i.test(normalizar(c))) {
+          const p = parsearFechaPeriodo(c);
+          if (p) return p;
+        }
       }
+
+      // Prioridad 3: fila corta de encabezado con fecha suelta (sin código de operario)
+      const col0 = limpiarTexto(cols[0] || "");
+      if (!/^\d+$/.test(col0)) {
+        for (const c of celdas) {
+          const p = parsearFechaPeriodo(c);
+          if (p) return p;
+        }
+      }
+
       return null;
     }
 
     function parsearOperario(raw, legajoFallback = "") {
-      const limpio = (raw || "").trim();
+      const limpio = limpiarTexto(raw);
       const match = limpio.match(/^(\d+)\s*-\s*(.+)$/);
       const nombreLimpio = limpiarNombreOperario(match ? match[2] : limpio);
-      const legajo = match ? match[1].trim() : String(legajoFallback || "").trim();
+      const legajo = match ? match[1].trim() : limpiarTexto(legajoFallback);
       return { legajo, nombre: nombreLimpio, nombreNorm: normalizar(nombreLimpio) };
     }
 
@@ -426,21 +468,24 @@
       debugStats.deboFilas = Math.max(0, filas.length - 1);
       debugStats.deboSample = (filas[5] || filas[1] || []).slice(0, 6).join(" | ");
       let periodoActual = null;
+      const fechasVistas = new Set();
 
       filas.forEach(cols => {
         if (!cols || !cols.length) return;
-        const textoFila = cols.join(" ");
 
-        if (/FECHA\s*DESDE/i.test(textoFila)) {
-          const fechaBloque = parsearFechaPeriodo(textoFila);
-          if (fechaBloque) periodoActual = fechaBloque;
-          return;
+        const periodoFila = detectarPeriodoEnFilaDebo(cols);
+        if (periodoFila) {
+          periodoActual = periodoFila;
+          fechasVistas.add(periodoFila.clave);
+          debugStats.deboUltimaFecha = periodoFila.fechaTexto;
+          const col0 = limpiarTexto(cols[0] || "");
+          if (!/^\d+$/.test(col0)) return;
         }
 
-        const codOp = String(cols[0] || "").trim();
-        const nomOp = String(cols[1] || "").trim();
-        const sector = String(cols[2] || "").trim();
-        const detalle = String(cols[4] || "").trim();
+        const codOp = limpiarTexto(cols[0] || "");
+        const nomOp = limpiarTexto(cols[1] || "");
+        const sector = limpiarTexto(cols[2] || "");
+        const detalle = limpiarTexto(cols[4] || "");
         const cantidad = parsearCantidad(cols[7]);
 
         if (!codOp || !/^\d+$/.test(codOp)) return;
@@ -452,6 +497,8 @@
           if (lts > 0) { debugStats.deboSumadas++; debugStats.deboLitros += lts; }
         }
       });
+
+      debugStats.deboFechas = Array.from(fechasVistas).sort();
     }
 
     function extraerRuta(filas) {
@@ -459,9 +506,9 @@
       debugStats.rutaSample = (filas[1] || []).slice(0, 5).join(" | ");
       filas.forEach((cols, i) => {
         if (i === 0) return;
-        const fechaRaw = (cols[RUTA_COLS.fecha] || "").trim();
-        const opRaw = (cols[RUTA_COLS.operador] || "").trim();
-        const producto = (cols[RUTA_COLS.producto] || "").trim();
+        const fechaRaw = limpiarTexto(cols[RUTA_COLS.fecha] || "");
+        const opRaw = limpiarTexto(cols[RUTA_COLS.operador] || "");
+        const producto = limpiarTexto(cols[RUTA_COLS.producto] || "");
         const cantidad = parsearCantidad(cols[RUTA_COLS.cantidad]);
         if (!opRaw || !producto) return;
 
@@ -628,9 +675,10 @@
       document.getElementById("estadoFuentes").textContent =
         `[${APP_VERSION}] Mostrando: ${filtrados.length} | DEBO: ${debugStats.deboSumadas}/${debugStats.deboFilas} | Ruta: ${debugStats.rutaSumadas}/${debugStats.rutaFilas} (excl: ${debugStats.rutaExcluidas})`;
 
+      const fechasTexto = debugStats.deboFechas.length ? debugStats.deboFechas.join(", ") : "ninguna";
       document.getElementById("diagBox").textContent =
-        `DEBO: ${debugStats.deboLitros.toFixed(1)} L (muestra: ${debugStats.deboSample || "vacía"}) · ` +
-        `Ruta: ${debugStats.rutaLitros.toFixed(1)} L (muestra: ${debugStats.rutaSample || "vacía"})`;
+        `fechas DEBO: ${fechasTexto} (última: ${debugStats.deboUltimaFecha || "-"}) · ` +
+        `DEBO: ${debugStats.deboLitros.toFixed(1)} L · Ruta: ${debugStats.rutaLitros.toFixed(1)} L`;
 
       const sinFechaCount = registros.filter(r => r.anio === "SIN-FECHA").length;
       document.getElementById("avisoSinFecha").textContent = sinFechaCount > 0
