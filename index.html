@@ -7,92 +7,219 @@
   <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
   <style>
     :root {
+      /* Corporativo YPF (Totales) */
       --ypf-blue: #0033a0;
-      --ypf-light: #e8eefc;
+      --ypf-blue-dark: #002370;
+      --ypf-blue-light: #e8eefc;
+
+      /* Envase Elaion Auro (Premium) */
+      --auro-gold: #c9971c;
+      --auro-dark: #1c1917;
+      --auro-light: #fbf5e4;
+
+      /* Envase Elaion (Sintéticos) */
+      --elaion-grey: #5a626a;
+      --elaion-dark: #374151;
+      --elaion-light: #edf0f2;
+
       --bg: #f4f6f9;
       --card: #ffffff;
       --text: #1f2937;
       --muted: #6b7280;
-      --accent: #0ea5e9;
     }
+
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
     body { margin: 0; background: var(--bg); color: var(--text); padding: 16px; }
-    .container { max-width: 920px; margin: 0 auto; }
+    .container { max-width: 960px; margin: 0 auto; }
+
     header {
-      background: var(--ypf-blue); color: #fff; padding: 18px 20px;
-      border-radius: 12px; margin-bottom: 16px;
+      background: linear-gradient(135deg, var(--ypf-blue) 0%, var(--ypf-blue-dark) 100%);
+      color: #fff; padding: 18px 20px;
+      border-radius: 14px; margin-bottom: 16px;
+      box-shadow: 0 4px 12px rgba(0, 51, 160, 0.18);
     }
     header h1 { margin: 0; font-size: 1.35rem; }
     header p { margin: 4px 0 0; font-size: 0.9rem; opacity: 0.9; }
+
     .kpis {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-      gap: 12px; margin-bottom: 16px;
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 12px; margin-bottom: 18px;
     }
     .kpi {
       background: var(--card); padding: 16px; border-radius: 12px;
-      box-shadow: 0 2px 6px rgba(0,0,0,0.06); border-left: 4px solid var(--ypf-blue);
+      box-shadow: 0 2px 6px rgba(0,0,0,0.06);
+      border-left: 5px solid var(--ypf-blue);
     }
-    .kpi.premium { border-left-color: var(--accent); }
-    .kpi span { display: block; font-size: 0.82rem; color: var(--muted); }
-    .kpi strong { font-size: 1.7rem; color: var(--ypf-blue); }
+    .kpi.premium { border-left-color: var(--auro-gold); }
+    .kpi.sintetico { border-left-color: var(--elaion-grey); }
+    .kpi span { display: block; font-size: 0.82rem; color: var(--muted); font-weight: 500; }
+    .kpi strong { display: block; margin-top: 4px; font-size: 1.75rem; color: var(--ypf-blue); }
+    .kpi.premium strong { color: var(--auro-dark); }
+    .kpi.sintetico strong { color: var(--elaion-dark); }
+
+    .rankings-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+
     .card {
-      background: var(--card); border-radius: 12px; padding: 16px;
-      box-shadow: 0 2px 6px rgba(0,0,0,0.06); overflow-x: auto;
+      background: var(--card); border-radius: 12px; overflow: hidden;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.07);
     }
-    h2 { margin: 0 0 12px; font-size: 1.05rem; color: var(--ypf-blue); }
-    table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+    .card-header {
+      padding: 14px 18px; color: #fff;
+      display: flex; justify-content: space-between; align-items: center;
+      flex-wrap: wrap; gap: 6px;
+    }
+    .card-header h2 { margin: 0; font-size: 1.08rem; letter-spacing: 0.2px; }
+    .card-header small { font-size: 0.78rem; opacity: 0.9; }
+
+    /* Tema PREMIUM - Envase Elaion Auro */
+    .card.theme-premium .card-header {
+      background: linear-gradient(135deg, var(--auro-dark) 0%, #3a3019 60%, var(--auro-gold) 100%);
+    }
+    .card.theme-premium th {
+      background: var(--auro-light); color: var(--auro-dark); border-bottom: 2px solid var(--auro-gold);
+    }
+    .card.theme-premium .badge {
+      background: var(--auro-gold); color: #fff;
+    }
+
+    /* Tema SINTÉTICOS - Gris envase Elaion */
+    .card.theme-sintetico .card-header {
+      background: linear-gradient(135deg, var(--elaion-dark) 0%, var(--elaion-grey) 100%);
+    }
+    .card.theme-sintetico th {
+      background: var(--elaion-light); color: var(--elaion-dark); border-bottom: 2px solid var(--elaion-grey);
+    }
+    .card.theme-sintetico .badge {
+      background: var(--elaion-grey); color: #fff;
+    }
+
+    /* Tema TOTALES - Azul corporativo YPF */
+    .card.theme-total .card-header {
+      background: linear-gradient(135deg, var(--ypf-blue-dark) 0%, var(--ypf-blue) 100%);
+    }
+    .card.theme-total th {
+      background: var(--ypf-blue-light); color: var(--ypf-blue); border-bottom: 2px solid var(--ypf-blue);
+    }
+    .card.theme-total .badge {
+      background: var(--ypf-blue); color: #fff;
+    }
+
+    .table-wrap { overflow-x: auto; padding: 0 14px 14px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.92rem; margin-top: 10px; }
     th, td { padding: 10px 8px; text-align: left; border-bottom: 1px solid #e5e7eb; }
-    th { background: var(--ypf-light); color: var(--ypf-blue); font-weight: 600; }
+    th { font-weight: 600; }
     td.num, th.num { text-align: right; white-space: nowrap; }
     tr:last-child td { border-bottom: none; }
+
     .badge {
-      display: inline-block; background: var(--ypf-light); color: var(--ypf-blue);
-      padding: 2px 8px; border-radius: 99px; font-size: 0.8rem; font-weight: 600;
+      display: inline-block; min-width: 24px; text-align: center;
+      padding: 2px 8px; border-radius: 99px; font-size: 0.78rem; font-weight: 700;
     }
-    .note { margin-top: 10px; font-size: 0.8rem; color: var(--muted); }
+    .note {
+      margin-top: 16px; font-size: 0.8rem; color: var(--muted); text-align: center;
+    }
   </style>
 </head>
 <body>
   <div class="container">
     <header>
       <h1>Seguimiento de Lubricantes — Sacoma S.A.</h1>
-      <p>YPF APIES 227 · Ranking actualizado desde reporte DEBO</p>
+      <p>YPF APIES 227 · Rankings actualizados desde reporte DEBO (incluye CBIO)</p>
     </header>
 
     <div class="kpis">
-      <div class="kpi">
-        <span>Litros vendidos totales</span>
-        <strong id="totalLitros">0 L</strong>
-      </div>
       <div class="kpi premium">
-        <span>Litros línea premium</span>
-        <strong id="premiumLitros">0 L</strong>
+        <span>Litros Línea Premium</span>
+        <strong id="kpiPremium">0.0 L</strong>
+      </div>
+      <div class="kpi sintetico">
+        <span>Litros Sintéticos (Auro + FS 530/540)</span>
+        <strong id="kpiSintetico">0.0 L</strong>
       </div>
       <div class="kpi">
-        <span>Participación línea premium</span>
-        <strong id="premiumPct">0%</strong>
+        <span>Litros Vendidos Totales</span>
+        <strong id="kpiTotal">0.0 L</strong>
       </div>
     </div>
 
-    <div class="card">
-      <h2>Litros por vendedor</h2>
-      <table>
-        <thead>
-          <tr>
-            <th>#</th>
-            <th>Vendedor</th>
-            <th class="num">Línea Premium</th>
-            <th class="num">Litros Totales</th>
-            <th class="num">% Premium</th>
-          </tr>
-        </thead>
-        <tbody id="tablaVendedores">
-          <tr><td colspan="5">Cargando datos...</td></tr>
-        </tbody>
-      </table>
-      <div class="note">
-        Línea Premium: MI, TS, FS, AURO, EXTRAVIDA, XV, ROD (incluye RÖD). Se excluyen servicios (ej. ESCANEO) y operadores excluidos.
-      </div>
+    <div class="rankings-grid">
+      <!-- 1. PREMIUM -->
+      <section class="card theme-premium">
+        <div class="card-header">
+          <h2>Ranking Línea Premium</h2>
+          <small>MI · TS · FS · AURO · EXTRAVIDA · XV · ROD (incluye CBIO)</small>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th style="width:48px">#</th>
+                <th>Vendedor</th>
+                <th class="num">Litros Premium</th>
+                <th class="num">% del Total</th>
+              </tr>
+            </thead>
+            <tbody id="tablaPremium">
+              <tr><td colspan="4">Cargando datos...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 2. SINTÉTICOS -->
+      <section class="card theme-sintetico">
+        <div class="card-header">
+          <h2>Ranking Sintéticos</h2>
+          <small>AURO · FS 530 · FS 540 (incluye CBIO)</small>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th style="width:48px">#</th>
+                <th>Vendedor</th>
+                <th class="num">Litros Sintéticos</th>
+                <th class="num">% del Total</th>
+              </tr>
+            </thead>
+            <tbody id="tablaSinteticos">
+              <tr><td colspan="4">Cargando datos...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 3. TOTALES -->
+      <section class="card theme-total">
+        <div class="card-header">
+          <h2>Ranking Litros Totales</h2>
+          <small>Todos los lubricantes e insumos en litros (incluye CBIO)</small>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th style="width:48px">#</th>
+                <th>Vendedor</th>
+                <th class="num">Litros Totales</th>
+                <th class="num">Premium</th>
+                <th class="num">Sintéticos</th>
+              </tr>
+            </thead>
+            <tbody id="tablaTotales">
+              <tr><td colspan="5">Cargando datos...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <div class="note">
+      Se excluyen servicios (ej. ESCANEO), operadores excluidos (Emiliano Sánchez) y CBIO facturados por Ignacio Gauna. CBIO sin envase especificado se computa como 4 L.
     </div>
   </div>
 
@@ -114,12 +241,28 @@
       normalizar("EMILIANO SANCHEZ")
     ]);
 
+    const VENDEDORES_SIN_CBIO = new Set([
+      normalizar("IGNACIO GAUNA")
+    ]);
+
+    function esCbio(detalle) {
+      return /\bCBIO\b/.test(normalizar(detalle));
+    }
+
     function esPremium(detalle) {
       const t = normalizar(detalle);
       return PALABRAS_PREMIUM.some(clave => {
         const regex = new RegExp(`(^|[^A-Z])${clave}([^A-Z]|$)`);
         return regex.test(t);
       });
+    }
+
+    function esSintetico(detalle) {
+      const t = normalizar(detalle);
+      if (/\bAURO\b/.test(t)) return true;
+      if (/\bFS\s*530\b/.test(t) || /\bFS\s*540\b/.test(t)) return true;
+      if (/\bFS\b/.test(t) && (/\b5W[\s-]?30\b/.test(t) || /\b5W[\s-]?40\b/.test(t))) return true;
+      return false;
     }
 
     function litrosPorUnidad(detalle) {
@@ -130,15 +273,63 @@
       if (t.includes("200") && t.includes("C24/")) return 0.2;
       if (t.includes("100 CC") || t.includes("X100")) return 0.1;
       if (t.includes("12/1") || t.includes("C12/1") || /\b1\s*LT\b/.test(t) || /\b1\s*L\b/.test(t)) return 1;
-      if (t.includes("CBIO") && t.includes("ELAION")) return 4;
+      if (t.includes("CBIO")) return 4; // ej. CBIO ELAION AURO D1 530 GEN 3
       return 1;
+    }
+
+    function renderSimple(tbodyId, datos, campo, totalCampo) {
+      const tbody = document.getElementById(tbodyId);
+      const ranking = Object.entries(datos)
+        .filter(([, d]) => d[campo] > 0)
+        .sort((a, b) => b[1][campo] - a[1][campo]);
+
+      if (ranking.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="4">Sin ventas registradas en esta categoría.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = ranking.map(([nombre, d], idx) => {
+        const pct = d[totalCampo] > 0 ? ((d[campo] / d[totalCampo]) * 100).toFixed(0) : "0";
+        return `
+          <tr>
+            <td><span class="badge">${idx + 1}</span></td>
+            <td>${nombre}</td>
+            <td class="num"><strong>${d[campo].toFixed(1)} L</strong></td>
+            <td class="num">${pct}%</td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function renderTotales(datos) {
+      const tbody = document.getElementById("tablaTotales");
+      const ranking = Object.entries(datos)
+        .filter(([, d]) => d.total > 0)
+        .sort((a, b) => b[1].total - a[1].total);
+
+      if (ranking.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5">No se encontraron ventas en el archivo.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = ranking.map(([nombre, d], idx) => `
+        <tr>
+          <td><span class="badge">${idx + 1}</span></td>
+          <td>${nombre}</td>
+          <td class="num"><strong>${d.total.toFixed(1)} L</strong></td>
+          <td class="num">${d.premium.toFixed(1)} L</td>
+          <td class="num">${d.sintetico.toFixed(1)} L</td>
+        </tr>
+      `).join("");
     }
 
     function procesarReporteDebo(filas) {
       let vendedorActual = "";
+      let vendedorNorm = "";
       let vendedorExcluido = false;
       let totalGlobal = 0;
       let premiumGlobal = 0;
+      let sinteticoGlobal = 0;
       const porVendedor = {};
 
       filas.forEach((cols, i) => {
@@ -152,55 +343,41 @@
 
         if (/^\d+$/.test(codigo) && detalle) {
           vendedorActual = detalle;
-          vendedorExcluido = VENDEDORES_EXCLUIDOS.has(normalizar(detalle));
+          vendedorNorm = normalizar(detalle);
+          vendedorExcluido = VENDEDORES_EXCLUIDOS.has(vendedorNorm);
           if (!vendedorExcluido && !porVendedor[vendedorActual]) {
-            porVendedor[vendedorActual] = { total: 0, premium: 0 };
+            porVendedor[vendedorActual] = { total: 0, premium: 0, sintetico: 0 };
           }
           return;
         }
 
         if (vendedorActual && !vendedorExcluido && codigo.startsWith("35") && !isNaN(cantidad) && cantidad > 0) {
+          if (VENDEDORES_SIN_CBIO.has(vendedorNorm) && esCbio(detalle)) return;
+
           const factorLitros = litrosPorUnidad(detalle);
           if (factorLitros === 0) return;
 
           const litros = cantidad * factorLitros;
           const prem = esPremium(detalle);
+          const sint = esSintetico(detalle);
 
           totalGlobal += litros;
           if (prem) premiumGlobal += litros;
+          if (sint) sinteticoGlobal += litros;
 
           porVendedor[vendedorActual].total += litros;
           if (prem) porVendedor[vendedorActual].premium += litros;
+          if (sint) porVendedor[vendedorActual].sintetico += litros;
         }
       });
 
-      document.getElementById("totalLitros").textContent = `${totalGlobal.toFixed(1)} L`;
-      document.getElementById("premiumLitros").textContent = `${premiumGlobal.toFixed(1)} L`;
-      const pctGlobal = totalGlobal > 0 ? ((premiumGlobal / totalGlobal) * 100).toFixed(1) : "0.0";
-      document.getElementById("premiumPct").textContent = `${pctGlobal}%`;
+      document.getElementById("kpiPremium").textContent = `${premiumGlobal.toFixed(1)} L`;
+      document.getElementById("kpiSintetico").textContent = `${sinteticoGlobal.toFixed(1)} L`;
+      document.getElementById("kpiTotal").textContent = `${totalGlobal.toFixed(1)} L`;
 
-      const ranking = Object.entries(porVendedor)
-        .filter(([, d]) => d.total > 0)
-        .sort((a, b) => b[1].total - a[1].total);
-
-      const tbody = document.getElementById("tablaVendedores");
-      if (ranking.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="5">No se encontraron ventas en el archivo.</td></tr>';
-        return;
-      }
-
-      tbody.innerHTML = ranking.map(([nombre, d], idx) => {
-        const pct = d.total > 0 ? ((d.premium / d.total) * 100).toFixed(0) : 0;
-        return `
-          <tr>
-            <td><span class="badge">${idx + 1}</span></td>
-            <td>${nombre}</td>
-            <td class="num">${d.premium.toFixed(1)} L</td>
-            <td class="num"><strong>${d.total.toFixed(1)} L</strong></td>
-            <td class="num">${pct}%</td>
-          </tr>
-        `;
-      }).join("");
+      renderSimple("tablaPremium", porVendedor, "premium", "total");
+      renderSimple("tablaSinteticos", porVendedor, "sintetico", "total");
+      renderTotales(porVendedor);
     }
 
     Papa.parse(CSV_URL, {
@@ -209,8 +386,10 @@
       skipEmptyLines: true,
       complete: res => procesarReporteDebo(res.data),
       error: () => {
-        document.getElementById("tablaVendedores").innerHTML =
-          '<tr><td colspan="5">Error al cargar el CSV. Verificá que la hoja esté publicada en la web.</td></tr>';
+        const msg = '<tr><td colspan="4">Error al cargar el CSV. Verificá la publicación de la hoja.</td></tr>';
+        document.getElementById("tablaPremium").innerHTML = msg;
+        document.getElementById("tablaSinteticos").innerHTML = msg;
+        document.getElementById("tablaTotales").innerHTML = '<tr><td colspan="5">Error al cargar el CSV.</td></tr>';
       }
     });
   </script>
