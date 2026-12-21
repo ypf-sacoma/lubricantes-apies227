@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Tablero Lubricantes — YPF APIES 227 (v1.14)</title>
+  <title>Tablero Lubricantes — YPF APIES 227 (v1.15)</title>
   <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
   <style>
     :root {
@@ -162,7 +162,7 @@
       <div>
         <div class="title-row">
           <h1>Seguimiento de Lubricantes — Sacoma S.A.</h1>
-          <span class="ver-pill" id="badgeVersion">v1.14</span>
+          <span class="ver-pill" id="badgeVersion">v1.15</span>
         </div>
         <p id="subtituloPeriodo">YPF APIES 227 · DEBO + YPF en Ruta (incluye CBIO)</p>
       </div>
@@ -271,12 +271,12 @@
     </div>
 
     <div class="note" id="notaPie">
-      Build v1.14 · Excluidos: Emiliano Sánchez, Dylan Costa con legajo 80 (sí cuenta 70), CBIO para Ignacio Gauna y no-lubricantes (FRAM, lámparas, filtros, escaneo, Azul 32, Kriox, lavaparabrisas, líquidos de freno/ATF).
+      Build v1.15 · Excluidos: Emiliano Sánchez, Dylan Costa con legajo 80 (sí cuenta 70), CBIO para Ignacio Gauna y no-lubricantes (FRAM, lámparas, filtros, escaneo, Azul 32, Kriox, lavaparabrisas, líquidos de freno/ATF).
     </div>
   </div>
 
   <script>
-    const APP_VERSION = "v1.14";
+    const APP_VERSION = "v1.15";
     const APP_BUILD_DATE = "2026-12-21";
 
     const CSV_DEBO_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQ0R8EMaH3B8Lzj7n4XrmrHLwotKyBE-gwyfdXwWZAmBGQqfnwMfEHjGmRE1Ux9SSbF2pskfGMZ8h7G/pub?gid=0&single=true&output=csv";
@@ -301,7 +301,7 @@
     let mesActivo = "TODOS";
     let ultimoResumen = null;
     let debugStats = {
-      deboFilas: 0, deboSumadas: 0, deboLitros: 0, deboFechas: [], deboUltimaFecha: "",
+      deboFilas: 0, deboSumadas: 0, deboLitros: 0, deboFechas: [], deboUltimaFecha: "", deboFilasFecha: 0,
       rutaFilas: 0, rutaSumadas: 0, rutaExcluidas: 0, rutaLitros: 0
     };
 
@@ -365,6 +365,11 @@
     }
 
     function detectarPeriodoEnFilaDebo(cols) {
+      const filaUnida = limpiarTexto(cols.join(" "));
+      if (/FECHA\s*(?:DESDE|HASTA)?/i.test(normalizar(filaUnida))) {
+        const p = parsearFechaPeriodo(filaUnida);
+        if (p) return p;
+      }
       const celdas = cols.map(c => limpiarTexto(c)).filter(Boolean);
       for (const c of celdas) {
         if (/FECHA/i.test(normalizar(c))) {
@@ -458,22 +463,20 @@
           periodoActual = periodoFila;
           fechasVistas.add(periodoFila.clave);
           debugStats.deboUltimaFecha = periodoFila.fechaTexto;
+          debugStats.deboFilasFecha++;
         }
 
         const c0 = limpiarTexto(cols[0] || "");
         const c1 = limpiarTexto(cols[1] || "");
         const c2 = limpiarTexto(cols[2] || "");
 
-        // Encabezado del CSV agrupado
         if (idx === 0 && normalizar(c0) === "CODIGO" && normalizar(c1) === "DETALLE") return;
 
-        // Fila de vendedor: ["6", "GABRIEL TOLEDO", "", "", ""]
         if (/^\d+$/.test(c0) && c1 && !c2) {
           operarioActual = parsearOperario(c1, c0);
           return;
         }
 
-        // Fila de producto: ["35 - 000637", "ELAION TS 1040 12/1", "2", "45600", "60400"]
         const mSector = c0.match(/^(\d+)\s*-\s*(.+)$/);
         if (mSector && operarioActual && c1) {
           const sector = mSector[1].replace(/^0+/, "");
@@ -662,7 +665,7 @@
 
       const fechasTexto = debugStats.deboFechas.length ? debugStats.deboFechas.join(", ") : "ninguna";
       document.getElementById("diagBox").textContent =
-        `fechas DEBO: ${fechasTexto} (última: ${debugStats.deboUltimaFecha || "-"}) · ` +
+        `filasFechaDEBO: ${debugStats.deboFilasFecha} · fechas DEBO: ${fechasTexto} (última: ${debugStats.deboUltimaFecha || "-"}) · ` +
         `DEBO: ${debugStats.deboLitros.toFixed(1)} L · Ruta: ${debugStats.rutaLitros.toFixed(1)} L`;
 
       const sinFechaCount = registros.filter(r => r.anio === "SIN-FECHA").length;
