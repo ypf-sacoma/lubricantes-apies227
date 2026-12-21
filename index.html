@@ -335,11 +335,11 @@
     function litrosPorUnidad(detalle) {
       const t = normalizar(detalle);
       if (t.includes("ESCANEO")) return 0;
-      if (t.includes("4/4") || /\b4\s*LT\b/.test(t) || /\b4\s*L\b/.test(t)) return 4;
+      if (t.includes("4/4") || /\b4\s*LT\b/.test(t) || /\b4\s*L\b/.test(t) || /\(\s*4\s*L\s*\)/.test(t)) return 4;
       if (t.includes("BI10") || /\b10\s*L\b/.test(t)) return 10;
       if (t.includes("200") && t.includes("C24/")) return 0.2;
       if (t.includes("100 CC") || t.includes("X100")) return 0.1;
-      if (t.includes("12/1") || t.includes("C12/1") || /\b1\s*LT\b/.test(t) || /\b1\s*L\b/.test(t)) return 1;
+      if (t.includes("12/1") || t.includes("C12/1") || /\b1\s*LT\b/.test(t) || /\b1\s*L\b/.test(t) || /X\s*1\s*LT/.test(t)) return 1;
       if (t.includes("CBIO")) return 4;
       return 1;
     }
@@ -371,7 +371,6 @@
         if (!cols || !cols.length) return;
         const textoFila = cols.join(" ");
 
-        // Detecta bloque diario: "Fecha Desde: 01/12/2026"
         const fechaBloque = parsearFechaPeriodo(textoFila);
         if (fechaBloque && /FECHA/i.test(textoFila)) {
           periodoActual = fechaBloque;
@@ -385,18 +384,15 @@
         const cantRaw = String(cols[7] || "").replace(",", ".").trim();
         const cantidad = parseFloat(cantRaw);
 
-        // Ignorar encabezados o subtotales
         if (!codOp || !/^\d+$/.test(codOp)) return;
         if (normalizar(nomOp).includes("SUB TOTAL") || normalizar(detalle) === "TOTAL") return;
 
-        // Formato nuevo (10 columnas: Cód. Operario, Nombre, Sector 35, Cód. Prod, Detalle, ..., Cantidad)
         if (sector === "35" && detalle) {
           const op = parsearOperario(nomOp, codOp);
           agregarRegistro("DEBO", op, detalle, cantidad, periodoActual, false);
           return;
         }
 
-        // Respaldo por si algún bloque viejo quedó con formato 3 columnas
         const cantVieja = parseFloat(String(cols[2] || "").replace(",", ".").trim());
         if (/^\d+$/.test(codOp) && nomOp && String(cols[0] || "").startsWith("35") && !isNaN(cantVieja)) {
           const op = parsearOperario(nomOp, codOp);
@@ -414,8 +410,8 @@
         const cantidad = parseFloat(String(cols[RUTA_COLS.cantidad] || "").replace(",", ".").trim());
         if (!opRaw || !producto) return;
 
-        const codProd = normalizar(producto);
-        if (!codProd.startsWith("35-") && !codProd.startsWith("35 ")) return;
+        const prodNorm = normalizar(producto);
+        if (/\bFRAM\b|\bLAMP\.|\bFILTRO\b|\bESCANEO\b|\bAZUL\s*32\b/.test(prodNorm)) return;
 
         const op = parsearOperario(opRaw);
         const periodo = parsearFechaPeriodo(fechaRaw);
@@ -426,7 +422,9 @@
     function parseCsv(url) {
       return new Promise((resolve, reject) => {
         if (!url) return resolve([]);
-        Papa.parse(url, {
+        const sep = url.includes("?") ? "&" : "?";
+        const bustUrl = `${url}${sep}_t=${Date.now()}`;
+        Papa.parse(bustUrl, {
           download: true, header: false, skipEmptyLines: true,
           complete: res => resolve(res.data || []),
           error: reject
